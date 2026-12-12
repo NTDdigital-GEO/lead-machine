@@ -81,15 +81,33 @@ export function renderCover(el, brand, magnet) {
 
 /* ---------- small page helpers ---------- */
 
-/** Wire a website form: validates, then calls onSubmit(url). */
-export function websiteForm({ form, input, consent, error }, onSubmit) {
+/**
+ * Read and check the lead fields. Returns { name, company, email }, or null after showing what
+ * is missing in `error` and moving the cursor there. `name` is left out where the page already
+ * has the visitor's name (the landing page asks for it with the website).
+ */
+export function readLead({ name, company, email, error }) {
+  const v = { name: name ? name.value.trim() : "", company: company.value.trim(), email: email.value.trim() };
+  const bad = name && !v.name ? [name, "Please enter your name."]
+    : !v.company ? [company, "Please enter your company name."]
+    : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email) ? [email, "Please enter a valid email address."]
+    : null;
+  error.textContent = bad ? bad[1] : "";
+  if (bad) { bad[0].focus(); return null; }
+  return v;
+}
+
+/** Wire a website form: validates, then calls onSubmit(url, name). */
+export function websiteForm({ form, name, input, consent, error }, onSubmit) {
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    const who = name.value.replace(/\s+/g, " ").trim();
+    if (!who) { error.textContent = "Please enter your name."; name.focus(); return; }
     const value = input.value.trim();
     const looksLikeSite = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(value);
     if (!looksLikeSite) { error.textContent = "Please enter your website address, like yourbusiness.com."; input.focus(); return; }
     if (!consent.checked) { error.textContent = "Please confirm that you own or represent this website."; consent.focus(); return; }
     error.textContent = "";
-    onSubmit(value);
+    onSubmit(value, who);
   });
 }
