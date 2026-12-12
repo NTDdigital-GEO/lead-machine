@@ -264,6 +264,8 @@
 <!-- Final CTA -->
 <section class="band final" id="final">
   <div class="wrap">
+    <!-- Before a lead magnet exists: the same first step as the top of the page. -->
+    <div id="finalStart">
     <h2>Your lead magnet is 60 seconds away</h2>
     <p class="lede">See what to offer your visitors, designed from your own website. Free, and yours to keep.</p>
     <form class="cap lead" id="f2" novalidate>
@@ -276,6 +278,32 @@
     <label class="check" for="c2"><input id="c2" type="checkbox"> <span>I own or represent this website</span></label>
     <p class="err" id="er2" role="alert"></p>
     <div class="micro"><span>Free</span><span>No credit card</span><span>About 60 seconds</span></div>
+    </div>
+
+    <!-- Once the visitor has seen their cover: the second step, so they are not asked for the first again. -->
+    <div id="finalLead" hidden>
+      <h2 id="flTitle">Get your full lead magnet</h2>
+      <p class="lede" id="flLede">Tell us where to send it.</p>
+      <form class="cap lead" id="fe2" novalidate>
+        <label class="sr-only" for="co2">Company name</label>
+        <input id="co2" type="text" placeholder="Company name" autocomplete="organization" maxlength="120" aria-describedby="erE2">
+        <label class="sr-only" for="em2">Your email</label>
+        <input id="em2" type="email" placeholder="you@yourbusiness.com" autocomplete="email" aria-describedby="erE2">
+        <button class="btn full" type="submit" id="flSend">Send me the full version</button>
+      </form>
+      <p class="err" id="erE2" role="alert"></p>
+      <div class="micro"><span>Free</span><span>No credit card</span><span>Unsubscribe anytime</span></div>
+    </div>
+
+    <!-- After they have left their email. -->
+    <div id="finalDone" hidden>
+      <h2 id="fdTitle">Your lead magnet is being written</h2>
+      <p class="lede" id="fdMsg"></p>
+      <div class="cta-row">
+        <a class="btn" id="fdOpen" href="#">Open it now</a>
+        <a class="btn ghost" id="fdNext" href="./services/">Give it a landing page</a>
+      </div>
+    </div>
   </div>
 </section>
 
