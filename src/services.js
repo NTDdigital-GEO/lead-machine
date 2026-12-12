@@ -33,19 +33,25 @@ export async function brevoUpsert(env, email, attributes = {}) {
   const listId = Number(env.BREVO_LIST_ID);
   if (listId) base.listIds = [listId];
   let res = await brevo(env, "contacts", { ...base, attributes });
-  // An attribute that has not been created in Brevo makes the whole call fail; keep the contact anyway.
-  if (res.status === 400) res = await brevo(env, "contacts", base);
+  // An attribute that has not been created in Brevo makes the whole call fail. Keep the contact
+  // anyway: first with just the name (attributes every Brevo account has), then with the email alone.
+  if (res.status === 400) {
+    const names = Object.fromEntries(["FIRSTNAME", "LASTNAME"].filter((k) => attributes[k]).map((k) => [k, attributes[k]]));
+    if (Object.keys(names).length) res = await brevo(env, "contacts", { ...base, attributes: names });
+    if (res.status === 400) res = await brevo(env, "contacts", base);
+  }
   return res.ok ? "ok" : `error ${res.status}`;
 }
 
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** E1: deliver the lead magnet the visitor asked for. */
-export async function sendDeliveryEmail(env, { email, title, formatLabel, link }) {
+export async function sendDeliveryEmail(env, { email, name, title, formatLabel, link }) {
   if (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL) return "not_configured";
   const t = escHtml(title), f = escHtml(formatLabel.toLowerCase()), l = escHtml(link);
+  const first = escHtml(String(name || "").split(" ")[0]);
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#0f172a;max-width:560px">
-<p>Your ${f} is ready:</p>
+<p>${first ? `Hi ${first}, your` : "Your"} ${f} is ready:</p>
 <p style="font-size:20px;font-weight:bold;margin:0 0 16px">${t}</p>
 <p><a href="${l}" style="display:inline-block;background:#ff5b3a;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">Open your ${f}</a></p>
 <p>Three ways to put it to work this week:</p>
@@ -55,7 +61,7 @@ export async function sendDeliveryEmail(env, { email, title, formatLabel, link }
 </div>`;
   const res = await brevo(env, "smtp/email", {
     sender: { email: env.BREVO_SENDER_EMAIL, name: env.BREVO_SENDER_NAME || "NTD Digital" },
-    to: [{ email }],
+    to: [name ? { email, name } : { email }],
     subject: `Your lead magnet is ready: ${title}`.slice(0, 200),
     htmlContent: html,
   });

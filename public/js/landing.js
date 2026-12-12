@@ -1,6 +1,6 @@
 // Landing page: enter a website, watch it being read, see the lead magnet cover, leave an email.
 
-import { $, esc, money, api, loadConfig, renderCover, websiteForm, ROOT } from "./shared.js";
+import { $, esc, money, api, loadConfig, renderCover, websiteForm, readLead, ROOT } from "./shared.js";
 
 const SAMPLE = {
   brand: { name: "Summit Ridge Roofing", domain: "summitridgeroofing.com", color: "#1b4f9c", accent: "#ffb020", logo: "" },
@@ -12,6 +12,7 @@ const SAMPLE = {
 };
 
 let current = null; // the visitor's generated lead magnet
+let visitor = ""; // their name, asked for with the website and sent along with the email later
 let turnstile = { key: "", token: "", widget: null };
 
 renderCover($("heroCover"), SAMPLE.brand, SAMPLE.magnet);
@@ -68,7 +69,10 @@ function progress() {
   return () => { timers.forEach(clearTimeout); set(3); bar.style.width = "100%"; };
 }
 
-async function generate(url) {
+async function generate(url, name) {
+  visitor = name;
+  // The page has two website forms; keep the name in both so neither asks again.
+  for (const id of ["n1", "n2"]) $(id).value = name;
   const domain = url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[/?#]/)[0].toLowerCase();
   $("stDomain").textContent = domain;
   $("studio").hidden = false;
@@ -126,24 +130,26 @@ function drawResult({ id, brand, magnet, mode }) {
 }
 
 for (const n of [1, 2]) {
-  websiteForm({ form: $(`f${n}`), input: $(`u${n}`), consent: $(`c${n}`), error: $(`er${n}`) }, generate);
+  websiteForm({ form: $(`f${n}`), name: $(`n${n}`), input: $(`u${n}`), consent: $(`c${n}`), error: $(`er${n}`) }, generate);
 }
 $("stRetry").addEventListener("click", () => { $("studio").hidden = true; $("u1").scrollIntoView({ behavior: "smooth", block: "center" }); $("u1").focus({ preventScroll: true }); });
 document.querySelectorAll("[data-go=top]").forEach((b) => b.addEventListener("click", () => {
   $("f1").scrollIntoView({ behavior: "smooth", block: "center" });
-  setTimeout(() => $("u1").focus({ preventScroll: true }), 400);
+  setTimeout(() => ($("n1").value ? $("u1") : $("n1")).focus({ preventScroll: true }), 400);
 }));
 
 /* ---------- email gate ---------- */
 
 $("fe").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const email = $("em").value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $("erE").textContent = "Please enter a valid email address."; $("em").focus(); return; }
-  $("erE").textContent = "";
+  // The company name is typed here, not taken from the site, so it still identifies the
+  // business when the website address was mistyped.
+  const who = readLead({ company: $("co"), email: $("em"), error: $("erE") });
+  if (!who) return;
+  const { email } = who;
   $("stSend").disabled = true;
   try {
-    const res = await api("/api/lead", { id: current.id, email });
+    const res = await api("/api/lead", { id: current.id, ...who, name: visitor });
     const format = (current.magnet.formatLabel || "lead magnet").toLowerCase();
     $("stDoneTitle").textContent = `Your ${format} is being written`;
     $("stDoneMsg").textContent = res.emailDelivery

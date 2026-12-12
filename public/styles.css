@@ -57,6 +57,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 10px 30px -18px rgba(15,23,42,.35)}
 @media(max-width:640px){.cap{grid-template-columns:minmax(0,1fr)}}
 .cap input[type=text],.cap input[type=email]{min-height:52px;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;font-size:16px;background:#fff;width:100%}
+/* Lead form: name and company side by side, then email and the button on their own rows */
+.cap.lead{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cap.lead .full{grid-column:1/-1}
+@media(max-width:640px){.cap.lead{grid-template-columns:minmax(0,1fr)}}
 .check{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:15px;cursor:pointer}
 .check input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--bp)}
 

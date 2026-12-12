@@ -37,11 +37,15 @@
 
     <div class="pcard" id="mGate" hidden>
       <h2>Where should we send the full version?</h2>
-      <p class="mut">Leave your email to unlock the complete lead magnet.</p>
-      <form class="cap" id="mForm" novalidate>
+      <p class="mut">Tell us where to send it to unlock the complete lead magnet.</p>
+      <form class="cap lead" id="mForm" novalidate>
+        <label class="sr-only" for="mName">Your name</label>
+        <input id="mName" type="text" placeholder="Your name" autocomplete="name" maxlength="100" aria-describedby="mErr">
+        <label class="sr-only" for="mCompany">Company name</label>
+        <input id="mCompany" type="text" placeholder="Company name" autocomplete="organization" maxlength="120" aria-describedby="mErr">
         <label class="sr-only" for="mEmail">Your email</label>
-        <input id="mEmail" type="email" placeholder="you@yourbusiness.com" autocomplete="email" aria-describedby="mErr">
-        <button class="btn" type="submit" id="mSend">Unlock it</button>
+        <input class="full" id="mEmail" type="email" placeholder="you@yourbusiness.com" autocomplete="email" aria-describedby="mErr">
+        <button class="btn full" type="submit" id="mSend">Unlock it</button>
       </form>
       <p class="err" id="mErr" role="alert"></p>
     </div>

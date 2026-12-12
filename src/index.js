@@ -18,6 +18,13 @@ import { verifyTurnstile, brevoUpsert, sendDeliveryEmail, createCheckout, verify
 
 const DAY = 86_400_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** One line of visitor text: collapsed spaces, trimmed, cut to a sane length. */
+const field = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+/** "Pat Lee Example" -> Brevo's FIRSTNAME "Pat", LASTNAME "Lee Example". */
+const nameParts = (name) => {
+  const [first, ...rest] = name.split(" ");
+  return { FIRSTNAME: first, LASTNAME: rest.join(" ") };
+};
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -149,6 +156,7 @@ function ensureFull(env, id, origin) {
     if (!row.sent_at) {
       const sent = await sendDeliveryEmail(env, {
         email: row.email,
+        name: row.name,
         title: row.magnet.title,
         formatLabel: row.magnet.formatLabel || FORMATS[row.magnet.format] || "lead magnet",
         link: `${origin}/m/?id=${id}`,
@@ -167,17 +175,19 @@ function ensureFull(env, id, origin) {
 async function lead(request, env, ctx) {
   const body = await readJson(request);
   const email = String(body?.email || "").trim().toLowerCase();
+  const name = field(body?.name, 100), company = field(body?.company, 120);
+  if (!name || !company) return fail(400, "incomplete", "Please enter your name and company name.");
   if (!body?.id || !EMAIL.test(email) || email.length > 200) return fail(400, "bad_email", "Please enter a valid email address.");
   const db = store(env);
   const row = await db.getMagnet(String(body.id));
   if (!row) return fail(404, "not_found", "We couldn't find that preview. Please generate it again.");
 
-  await db.setEmail(row.id, email, Date.now());
+  await db.setLead(row.id, { email, name, company }, Date.now());
   await db.logEvent("lead", row.id, { domain: row.domain });
   const origin = new URL(request.url).origin;
   ctx.waitUntil(
     Promise.allSettled([
-      brevoUpsert(env, email, { LM_ID: row.id, LM_TITLE: row.magnet.title, LM_DOMAIN: row.domain, LM_STAGE: "lead" }),
+      brevoUpsert(env, email, { ...nameParts(name), COMPANY: company, LM_ID: row.id, LM_TITLE: row.magnet.title, LM_DOMAIN: row.domain, LM_STAGE: "lead" }),
       ensureFull(env, row.id, origin),
     ]),
   );
@@ -258,8 +268,6 @@ async function stripeWebhook(request, env, ctx) {
 /* ---------- /api/apply ---------- */
 
 const BUDGETS = ["under_1500", "1500_3000", "3000_10000", "over_10000"];
-const field = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-
 async function apply(request, env, ctx) {
   const body = await readJson(request);
   if (!body) return fail(400, "bad_request", "Something went wrong. Please try again.");
@@ -292,7 +300,7 @@ async function apply(request, env, ctx) {
   const id = newId("app");
   await db.saveApplication({ id, magnet_id: lead?.id || null, email: a.email, answers: a, result, created_at: Date.now() });
   await db.logEvent("application", lead?.id, { result, budget: a.budget });
-  ctx.waitUntil(brevoUpsert(env, a.email, { FIRSTNAME: a.name.split(" ")[0], LM_STAGE: "applicant", LM_APPLICATION: result }));
+  ctx.waitUntil(brevoUpsert(env, a.email, { ...nameParts(a.name), COMPANY: a.company, LM_STAGE: "applicant", LM_APPLICATION: result }));
   return json({ result, bookingUrl: result === "qualified" ? env.BOOKING_URL || "" : "" });
 }
 
