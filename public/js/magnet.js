@@ -1,11 +1,11 @@
 // Online version of a generated lead magnet: /m/?id=<code>
 
-import { $, esc, api, renderCover } from "/js/shared.js";
+import { $, esc, api, renderCover, ROOT } from "./shared.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
 const show = (name) => ["mWait", "mGate", "mDoc"].forEach((k) => { $(k).hidden = k !== name; });
 
-function draw({ brand, magnet, full }) {
+function draw({ brand, magnet, full, mode }) {
   const format = magnet.formatLabel || "Lead magnet";
   document.title = `${magnet.title} | ${brand.name}`;
   renderCover($("mCover"), brand, magnet);
@@ -18,8 +18,10 @@ function draw({ brand, magnet, full }) {
     .join("");
   $("mNext").hidden = !full.next_step.heading;
   $("mNext").innerHTML = `<h2>${esc(full.next_step.heading)}</h2><p>${esc(full.next_step.body)}</p>`;
-  $("mSource").textContent = `Generated from the public content of ${brand.domain}. Review it before you publish.`;
-  $("mUpsell").href = `/services/?lead=${encodeURIComponent(id)}&add=A`;
+  $("mSource").textContent = mode === "static"
+    ? `Sample outline: this preview did not read ${brand.domain}. The live version writes it from your website.`
+    : `Generated from the public content of ${brand.domain}. Review it before you publish.`;
+  $("mUpsell").href = `${ROOT}services/?lead=${encodeURIComponent(id)}&add=A`;
   show("mDoc");
 }
 
@@ -30,7 +32,7 @@ async function open() {
     data = await api(`/api/magnet?id=${encodeURIComponent(id)}`);
   } catch (err) {
     $("mWaitTitle").textContent = "We couldn't find that lead magnet";
-    $("mWaitMsg").innerHTML = `The link may be incomplete. <a href="/">Build a new one</a>; it takes about a minute.`;
+    $("mWaitMsg").innerHTML = `The link may be incomplete. <a href="${ROOT}">Build a new one</a>; it takes about a minute.`;
     return;
   }
   if (!data.unlocked) return show("mGate");

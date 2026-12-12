@@ -292,7 +292,7 @@ fieldset.fld{border:0;margin:0;padding:0}
 
 /* ---------- online lead magnet ---------- */
 .doc{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
-@media(max-width:860px){.doc{grid-template-columns:minmax(0,1fr)}.doc .cover{max-width:320px;margin:0 auto}}
+@media(max-width:860px){.doc{grid-template-columns:minmax(0,1fr)}.doc .cover{width:100%;max-width:320px;margin:0 auto}}
 .doc aside{position:sticky;top:16px;display:grid;gap:14px}
 @media(max-width:860px){.doc aside{position:static}}
 .doc article{max-width:68ch}

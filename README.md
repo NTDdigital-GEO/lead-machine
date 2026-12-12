@@ -52,12 +52,24 @@ npm test
    ```
 4. `npm run deploy`
 
+## Static demo on GitHub Pages
+
+GitHub Pages serves files only, so it cannot run the Worker. `npm run build:pages` writes a
+demo of the same pages to `dist-pages/lead-machine/`, with the `/api/*` calls answered in the
+browser by `static-demo/api.js`. The demo shows the design and the flow with sample results: it
+does not read websites, send email or take payments, and every page carries a notice saying so.
+
+To publish it, copy the contents of `dist-pages/lead-machine/` to the root of the `gh-pages`
+branch. To look at it first, serve `dist-pages/` and open `/lead-machine/`.
+
 ## Where things are
 
 - `src/catalog.js`: products and prices (draft values). Change prices here only.
 - `src/ai.js`: the prompts and JSON formats for the lead magnet design and the full version.
 - `src/site.js`: reading a website: text, logo and brand colours.
 - `src/fallback.js`: rule-based generator used in demo mode and when the AI call fails.
+- `src/shape.js`: format labels and clean-up of generated output, shared with the static demo.
+- `static-demo/`: the build script and in-browser stand-in for the GitHub Pages demo.
 - `wrangler.jsonc`: models, daily limits and other settings.
 
 ## Abuse and cost guards
