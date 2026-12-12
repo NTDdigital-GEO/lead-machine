@@ -236,6 +236,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .final h2{color:#fff}
 .final .lede{color:#cbd5e1}
 .final .cap{max-width:640px;border-color:#334155;box-shadow:none}
+/* inputs inherit the text colour; on this dark band that would be white on white */
+.final .cap input{color:var(--ink)}
 .final .micro,.final .check{color:#cbd5e1}
 .final .micro span::before{color:#6fd39a}
 .final .check input{accent-color:#7fb0ff}

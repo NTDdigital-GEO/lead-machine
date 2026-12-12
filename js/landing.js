@@ -56,6 +56,8 @@ async function botToken() {
 /* ---------- generate ---------- */
 
 const show = (name) => ["stProgress", "stError", "stResult"].forEach((id) => { $(id).hidden = id !== name; });
+// The closing section offers the visitor's next step: start, leave an email, or open the result.
+const closing = (name) => ["finalStart", "finalLead", "finalDone"].forEach((id) => { $(id).hidden = id !== name; });
 
 function progress() {
   const steps = [...$("stSteps").children];
@@ -93,6 +95,7 @@ async function generate(url, name) {
     finish();
     $("stErrorMsg").textContent = err.message;
     show("stError");
+    closing("finalStart");
   } finally {
     document.querySelectorAll("#f1 button, #f2 button").forEach((b) => { b.disabled = false; });
     if (turnstile.widget !== null && window.turnstile) { turnstile.token = ""; window.turnstile.reset(turnstile.widget); }
@@ -117,9 +120,13 @@ function drawResult({ id, brand, magnet, mode }) {
   $("stSource").textContent = mode === "static"
     ? `Sample result: this preview did not read ${brand.domain}. The live version builds it from your website.`
     : `Generated from the public content of ${brand.domain}. Review it before you publish.`;
+  $("flTitle").textContent = `Get your full ${format}`;
+  $("flLede").textContent = `“${magnet.title}” is ready to be written. Tell us where to send it.`;
+  $("flSend").textContent = $("stSend").textContent;
   $("stGate").hidden = false;
   $("stDone").hidden = true;
-  $("erE").textContent = "";
+  $("erE").textContent = $("erE2").textContent = "";
+  closing("finalLead");
   document.querySelectorAll("[data-services]").forEach((a) => {
     const u = new URL(a.getAttribute("href"), location.href);
     u.searchParams.set("lead", id);
@@ -140,31 +147,46 @@ document.querySelectorAll("[data-go=top]").forEach((b) => b.addEventListener("cl
 
 /* ---------- email gate ---------- */
 
-$("fe").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  // The company name is typed here, not taken from the site, so it still identifies the
-  // business when the website address was mistyped.
-  const who = readLead({ company: $("co"), email: $("em"), error: $("erE") });
-  if (!who) return;
-  const { email } = who;
-  $("stSend").disabled = true;
-  try {
-    const res = await api("/api/lead", { id: current.id, ...who, name: visitor });
-    const format = (current.magnet.formatLabel || "lead magnet").toLowerCase();
-    $("stDoneTitle").textContent = `Your ${format} is being written`;
-    $("stDoneMsg").textContent = res.emailDelivery
-      ? `We're sending the link to ${email}. It takes a few minutes to write; you can also open it here.`
-      : "It takes a minute or two to write. Open it here and it will appear as soon as it's ready.";
-    $("stOpen").href = res.link;
-    $("stNext").href = `${ROOT}services/?lead=${encodeURIComponent(current.id)}`;
-    $("stGate").hidden = true;
-    $("stDone").hidden = false;
-  } catch (err) {
-    $("erE").textContent = err.message;
-  } finally {
-    $("stSend").disabled = false;
+// The same two fields appear under the cover and in the closing section; either one sends the lead.
+const leadForms = [
+  { form: $("fe"), company: $("co"), email: $("em"), error: $("erE"), button: $("stSend") },
+  { form: $("fe2"), company: $("co2"), email: $("em2"), error: $("erE2"), button: $("flSend") },
+];
+
+for (const f of leadForms) {
+  // What is typed in one copy shows in the other, so nothing has to be entered twice.
+  for (const key of ["company", "email"]) {
+    f[key].addEventListener("input", () => leadForms.forEach((o) => { if (o !== f) o[key].value = f[key].value; }));
   }
-});
+  f.form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    // The company name is typed here, not taken from the site, so it still identifies the
+    // business when the website address was mistyped.
+    const who = readLead(f);
+    if (!who) return;
+    leadForms.forEach((o) => { o.button.disabled = true; });
+    try {
+      const res = await api("/api/lead", { id: current.id, ...who, name: visitor });
+      const format = (current.magnet.formatLabel || "lead magnet").toLowerCase();
+      const title = `Your ${format} is being written`;
+      const msg = res.emailDelivery
+        ? `We're sending the link to ${who.email}. It takes a few minutes to write; you can also open it here.`
+        : "It takes a minute or two to write. Open it here and it will appear as soon as it's ready.";
+      const next = `${ROOT}services/?lead=${encodeURIComponent(current.id)}`;
+      $("stDoneTitle").textContent = $("fdTitle").textContent = title;
+      $("stDoneMsg").textContent = $("fdMsg").textContent = msg;
+      $("stOpen").href = $("fdOpen").href = res.link;
+      $("stNext").href = $("fdNext").href = next;
+      $("stGate").hidden = true;
+      $("stDone").hidden = false;
+      closing("finalDone");
+    } catch (err) {
+      f.error.textContent = err.message;
+    } finally {
+      leadForms.forEach((o) => { o.button.disabled = false; });
+    }
+  });
+}
 
 /* ---------- leak calculator ---------- */
 
