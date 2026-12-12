@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your lead magnet | NTD Digital</title>
+<meta name="description" content="Your free lead magnet from NTD Digital.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b4f9c">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="/" aria-label="Lead Machine home">
+    <picture>
+      <source srcset="/assets/ntd-digital-logo.webp" type="image/webp">
+      <img src="/assets/ntd-digital-logo.png" alt="NTD Digital" width="112" height="30">
+    </picture>
+  </a>
+  <nav aria-label="Site"><a href="/">Free lead magnet</a><a href="/services/">Services</a><a href="tel:+18888923456">(888) 892-3456</a></nav>
+</header>
+
+<main>
+<section class="band tight">
+  <div class="wrap">
+    <div class="pcard" id="mWait">
+      <h2 id="mWaitTitle">Opening your lead magnet…</h2>
+      <p class="mut" id="mWaitMsg" style="margin:0">One moment.</p>
+    </div>
+
+    <div class="pcard" id="mGate" hidden>
+      <h2>Where should we send the full version?</h2>
+      <p class="mut">Leave your email to unlock the complete lead magnet.</p>
+      <form class="cap" id="mForm" novalidate>
+        <label class="sr-only" for="mEmail">Your email</label>
+        <input id="mEmail" type="email" placeholder="you@yourbusiness.com" autocomplete="email" aria-describedby="mErr">
+        <button class="btn" type="submit" id="mSend">Unlock it</button>
+      </form>
+      <p class="err" id="mErr" role="alert"></p>
+    </div>
+
+    <div class="doc" id="mDoc" hidden>
+      <aside>
+        <div id="mCover"></div>
+        <button class="btn ghost compact noprint" type="button" id="mPrint">Print or save as PDF</button>
+        <div class="upsell noprint">
+          <h4>Want this designed in your brand?</h4>
+          <p>A designer rebuilds it with your images and logo, and you get an editable Canva file.</p>
+          <a class="btn compact" id="mUpsell" href="/services/?add=A">See the design upgrade</a>
+        </div>
+      </aside>
+      <article>
+        <span class="tag noprint" id="mTag"></span>
+        <h1 id="mTitle" style="font-size:clamp(28px,3.4vw,40px)"></h1>
+        <p class="intro" id="mIntro"></p>
+        <div id="mSections"></div>
+        <div class="next" id="mNext"></div>
+        <p class="source" id="mSource"></p>
+      </article>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span>NTD Digital · 1995 El Camino Real, Suite 202, Santa Clara, CA 95050 · (888) 892-3456</span>
+  <span><a href="/">Free lead magnet</a> · <a href="/services/">Services and pricing</a> · <a href="/apply/">Managed ads</a></span>
+</footer>
+
+<script type="module" src="/js/magnet.js"></script>
+</body>
+</html>

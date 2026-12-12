@@ -1,0 +1,76 @@
+# Lead Machine
+
+NTD Digital's Lead Machine site: a visitor enters their website, AI reads it and designs a free
+lead magnet, and follow-up pages sell the landing page, emails and launch packages.
+
+The pages and the backend are one Cloudflare Worker. Pages are static files in `public/`; the
+Worker in `src/` handles `/api/*`.
+
+## Pages
+
+| Path | What it is |
+|---|---|
+| `/` | Landing page: enter a website, see the lead magnet cover, leave an email |
+| `/m/?id=…` | Online version of a generated lead magnet (prints to PDF) |
+| `/services/?lead=…&add=B1` | Services and self-checkout; `lead` and `add` come from emails |
+| `/apply/` | Managed-ads application, routed by the answers |
+
+## Run it locally
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+npm run dev
+```
+
+Open http://localhost:8787. Without `ANTHROPIC_API_KEY` in `.dev.vars` the generator runs in
+**demo mode**: it still reads the website (text, logo, colours) but chooses the lead magnet from
+built-in rules, so results are generic. Add the key to see real output.
+
+```bash
+npm test
+```
+
+## Deploy
+
+1. `npx wrangler login`
+2. `npx wrangler d1 create lead-machine`, then paste the `database_id` into `wrangler.jsonc`.
+   Tables are created automatically on first use.
+3. Set the secrets you have (each is optional; the feature stays off without it):
+
+   | Secret | Turns on |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | AI generation (otherwise demo mode) |
+   | `IP_SALT` | Any random string; used to hash visitor IPs for rate limits |
+   | `TURNSTILE_SECRET` + `TURNSTILE_SITE_KEY` (var) | Bot check on the website form |
+   | `BREVO_API_KEY` + `BREVO_SENDER_EMAIL`, `BREVO_LIST_ID` (vars) | Contact sync and the delivery email |
+   | `STRIPE_SECRET_KEY` | Checkout on the services page |
+   | `STRIPE_WEBHOOK_SECRET` | Marking orders paid; point a Stripe webhook for `checkout.session.completed` at `/api/stripe/webhook` |
+
+   ```bash
+   npx wrangler secret put ANTHROPIC_API_KEY
+   ```
+4. `npm run deploy`
+
+## Where things are
+
+- `src/catalog.js`: products and prices (draft values). Change prices here only.
+- `src/ai.js`: the prompts and JSON formats for the lead magnet design and the full version.
+- `src/site.js`: reading a website: text, logo and brand colours.
+- `src/fallback.js`: rule-based generator used in demo mode and when the AI call fails.
+- `wrangler.jsonc`: models, daily limits and other settings.
+
+## Abuse and cost guards
+
+Per-IP daily limit, total daily limit, 30-day reuse of results for the same domain, optional
+Turnstile, and only public http(s) addresses are read. Website text is not stored; only the
+generated result is.
+
+## Not built yet
+
+- PDF file of the lead magnet (the online version prints to PDF for now) and background queue
+- The follow-up email sequences in Brevo (only the delivery email is sent from here)
+- Work orders after payment, intake form, and marking a Lead Machine as delivered
+- Booking tool for strategy calls (`BOOKING_URL` is a plain link for now)
+- Meta Pixel / GA4 events (events are logged to the `events` table)
+- Maintenance subscription checkout

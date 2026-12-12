@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply for Managed Ads | NTD Digital</title>
+<meta name="description" content="Apply to have NTD Digital manage the Google and Meta ads that feed your Lead Machine. Qualified businesses book a strategy call.">
+<meta name="theme-color" content="#1b4f9c">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="/" aria-label="Lead Machine home">
+    <picture>
+      <source srcset="/assets/ntd-digital-logo.webp" type="image/webp">
+      <img src="/assets/ntd-digital-logo.png" alt="NTD Digital" width="112" height="30">
+    </picture>
+  </a>
+  <nav aria-label="Site"><a href="/">Free lead magnet</a><a href="/services/">Services</a><a href="tel:+18888923456">(888) 892-3456</a></nav>
+</header>
+
+<main>
+<section class="band tight pale">
+  <div class="wrap narrow">
+    <span class="tag">Lead Machine Ads</span>
+    <h1 style="font-size:clamp(30px,3.8vw,44px)">Want our team to send people into your Lead Machine?</h1>
+    <p class="lede mut" style="margin-bottom:0">We manage Google and Meta ads for businesses that are ready to follow up with every lead. Tell us about yours. If it’s a fit, you’ll book a strategy call where we go through last month’s leads together and find where they’re slipping away.</p>
+  </div>
+</section>
+
+<section class="band tight">
+  <div class="wrap narrow">
+    <form class="form" id="af" novalidate>
+      <label class="fld"><span class="req">Last month, how many calls or form fills didn’t turn into business? Why do you think that was?</span>
+        <small>A rough number and your honest guess are enough.</small>
+        <textarea name="lost_leads" required></textarea></label>
+
+      <div class="row">
+        <label class="fld"><span class="req">Your name</span><input name="name" autocomplete="name" required></label>
+        <label class="fld"><span class="req">Email</span><input name="email" type="email" autocomplete="email" required></label>
+      </div>
+      <div class="row">
+        <label class="fld"><span class="req">Company name</span><input name="company" autocomplete="organization" required></label>
+        <label class="fld"><span>Phone</span><input name="phone" type="tel" autocomplete="tel"></label>
+      </div>
+      <div class="row">
+        <label class="fld"><span class="req">Website</span><input name="website" inputmode="url" autocapitalize="off" placeholder="yourbusiness.com" required></label>
+        <label class="fld"><span>Industry</span><input name="industry" placeholder="e.g. roofing, dental, legal"></label>
+      </div>
+      <label class="fld"><span>Where do you serve customers?</span><input name="area" placeholder="Cities or ZIP codes"></label>
+
+      <fieldset class="fld"><legend class="req">Monthly ad budget</legend>
+        <div class="choices">
+          <label><input type="radio" name="budget" value="under_1500" required> Under $1,500</label>
+          <label><input type="radio" name="budget" value="1500_3000"> $1,500–$3,000</label>
+          <label><input type="radio" name="budget" value="3000_10000"> $3,000–$10,000</label>
+          <label><input type="radio" name="budget" value="over_10000"> $10,000+</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fld"><legend>How do you run ads today?</legend>
+        <div class="choices">
+          <label><input type="radio" name="ads_now" value="self"> We run them ourselves</label>
+          <label><input type="radio" name="ads_now" value="agency"> An agency runs them</label>
+          <label><input type="radio" name="ads_now" value="none"> We don’t run ads yet</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fld"><legend>Do you track calls and form fills?</legend>
+        <div class="choices">
+          <label><input type="radio" name="tracking" value="both"> Yes, both</label>
+          <label><input type="radio" name="tracking" value="some"> Some of them</label>
+          <label><input type="radio" name="tracking" value="no"> No</label>
+          <label><input type="radio" name="tracking" value="unsure"> Not sure</label>
+        </div>
+      </fieldset>
+
+      <label class="fld"><span>Who follows up with new leads, and how quickly?</span><input name="follow_up" placeholder="e.g. Our office manager, usually within a day"></label>
+
+      <fieldset class="fld"><legend>How soon would you like to start?</legend>
+        <div class="choices">
+          <label><input type="radio" name="start" value="now"> Right away</label>
+          <label><input type="radio" name="start" value="month"> Within a month</label>
+          <label><input type="radio" name="start" value="quarter"> In 1–3 months</label>
+          <label><input type="radio" name="start" value="exploring"> Just exploring</label>
+        </div>
+      </fieldset>
+
+      <div>
+        <button class="btn" type="submit" id="aSend">Send My Application</button>
+        <p class="err" id="aErr" role="alert"></p>
+        <p class="mut small" style="margin:8px 0 0">Managed ads are quoted by proposal after your strategy call. Minimum term is 90 days. Your ad accounts, landing pages, tracking and data stay in your name.</p>
+      </div>
+    </form>
+
+    <div class="outcome" id="aOut" hidden tabindex="-1">
+      <h2 id="aOutTitle"></h2>
+      <p id="aOutMsg"></p>
+      <div class="cta-row" id="aOutCta"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <span>NTD Digital · 1995 El Camino Real, Suite 202, Santa Clara, CA 95050 · (888) 892-3456</span>
+  <span><a href="/">Free lead magnet</a> · <a href="/services/">Services and pricing</a> · <a href="/apply/">Managed ads</a></span>
+</footer>
+
+<script type="module" src="/js/apply.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development (that file is git-ignored).
+# Without ANTHROPIC_API_KEY the generator runs in demo mode: it still reads the
+# website, but picks the lead magnet from built-in rules instead of asking Claude.
+ANTHROPIC_API_KEY=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+BREVO_API_KEY=
+TURNSTILE_SECRET=
+IP_SALT=change-me
+MAX_PER_IP_PER_DAY=1000

@@ -1,0 +1,174 @@
+// Landing page: enter a website, watch it being read, see the lead magnet cover, leave an email.
+
+import { $, esc, money, api, loadConfig, renderCover, websiteForm } from "/js/shared.js";
+
+const SAMPLE = {
+  brand: { name: "Summit Ridge Roofing", domain: "summitridgeroofing.com", color: "#1b4f9c", accent: "#ffb020", logo: "" },
+  magnet: {
+    formatLabel: "Checklist",
+    title: "The 12-Point Roof Replacement Checklist",
+    subtitle: "What to check before you sign, so your new roof stays on budget and on schedule.",
+  },
+};
+
+let current = null; // the visitor's generated lead magnet
+let turnstile = { key: "", token: "", widget: null };
+
+renderCover($("heroCover"), SAMPLE.brand, SAMPLE.magnet);
+
+/* ---------- prices and bot check, from the Worker ---------- */
+
+loadConfig()
+  .then((cfg) => {
+    const { items, bundles } = cfg.catalog;
+    document.querySelectorAll("[data-price]").forEach((el) => {
+      const b = bundles[el.dataset.price];
+      if (b) el.textContent = money(b.price);
+    });
+    $("pieceGrid").innerHTML = Object.entries(items)
+      .map(([, it]) => `<div class="svc"><h3>${esc(it.name)}</h3><p>${esc(it.blurb)}</p><div class="meta"><span class="amt">${money(it.price)}</span><span class="when">${esc(it.delivery)}</span></div></div>`)
+      .join("");
+    if (cfg.turnstileSiteKey) loadTurnstile(cfg.turnstileSiteKey);
+  })
+  .catch(() => { $("pieces").hidden = true; });
+
+function loadTurnstile(key) {
+  turnstile.key = key;
+  window.onTurnstileReady = () => {
+    turnstile.widget = window.turnstile.render("#tsBox", {
+      sitekey: key,
+      callback: (t) => { turnstile.token = t; },
+      "expired-callback": () => { turnstile.token = ""; },
+    });
+  };
+  const s = document.createElement("script");
+  s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileReady";
+  s.async = true;
+  document.head.append(s);
+}
+async function botToken() {
+  if (!turnstile.key) return "";
+  for (let i = 0; i < 40 && !turnstile.token; i++) await new Promise((r) => setTimeout(r, 250));
+  return turnstile.token;
+}
+
+/* ---------- generate ---------- */
+
+const show = (name) => ["stProgress", "stError", "stResult"].forEach((id) => { $(id).hidden = id !== name; });
+
+function progress() {
+  const steps = [...$("stSteps").children];
+  const bar = $("stBar");
+  const set = (n) => steps.forEach((li, i) => { li.className = i < n ? "done" : i === n ? "on" : ""; });
+  set(0);
+  bar.style.width = "6%";
+  // The three stages happen inside one request, so the steps advance on a timer and
+  // the last one waits for the real answer.
+  const timers = [setTimeout(() => { set(1); bar.style.width = "38%"; }, 3500), setTimeout(() => { set(2); bar.style.width = "70%"; }, 11000), setTimeout(() => { bar.style.width = "90%"; }, 30000)];
+  return () => { timers.forEach(clearTimeout); set(3); bar.style.width = "100%"; };
+}
+
+async function generate(url) {
+  const domain = url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[/?#]/)[0].toLowerCase();
+  $("stDomain").textContent = domain;
+  $("studio").hidden = false;
+  show("stProgress");
+  $("studio").scrollIntoView({ behavior: "smooth", block: "start" });
+  document.querySelectorAll("#f1 button, #f2 button").forEach((b) => { b.disabled = true; });
+  const finish = progress();
+  const started = Date.now();
+  try {
+    const data = await api("/api/generate", { url, consent: true, turnstileToken: await botToken() });
+    // A reused or very fast result would otherwise flash past before the page settles.
+    await new Promise((r) => setTimeout(r, Math.max(0, 1500 - (Date.now() - started))));
+    finish();
+    await new Promise((r) => setTimeout(r, 450));
+    current = data;
+    drawResult(data);
+  } catch (err) {
+    finish();
+    $("stErrorMsg").textContent = err.message;
+    show("stError");
+  } finally {
+    document.querySelectorAll("#f1 button, #f2 button").forEach((b) => { b.disabled = false; });
+    if (turnstile.widget !== null && window.turnstile) { turnstile.token = ""; window.turnstile.reset(turnstile.widget); }
+  }
+}
+
+function drawResult({ id, brand, magnet }) {
+  const format = (magnet.formatLabel || "lead magnet").toLowerCase();
+  renderCover($("stCover"), brand, magnet);
+  $("stTag").textContent = `Free ${format} for ${brand.name}`;
+  $("stTitle").textContent = magnet.title;
+  $("stSub").textContent = magnet.subtitle;
+  const alts = (magnet.title_options || []).filter((t) => t && t !== magnet.title);
+  $("stAlts").hidden = !alts.length;
+  $("stAlts").innerHTML = alts.length ? `Other title ideas: ${alts.map((t) => `<em>${esc(t)}</em>`).join(" · ")}` : "";
+  $("stGets").innerHTML = magnet.bullets.map((b) => `<li><span>${esc(b)}</span></li>`).join("");
+  $("stToc").innerHTML = magnet.chapters.map((c) => `<li>${esc(c.title)}</li>`).join("");
+  // Three blurred inside pages, each headed by a real chapter title.
+  $("stPages").innerHTML = magnet.chapters.slice(0, 3).map((c) => `<div class="pg"><b>${esc(c.title)}</b>${"<i></i>".repeat(9)}</div>`).join("");
+  $("stGateTitle").textContent = `Get the full ${format}`;
+  $("stSend").textContent = /^[\w' ]{3,28}$/.test(magnet.cta || "") ? magnet.cta : `Send me the full ${format}`;
+  $("stSource").textContent = `Generated from the public content of ${brand.domain}. Review it before you publish.`;
+  $("stGate").hidden = false;
+  $("stDone").hidden = true;
+  $("erE").textContent = "";
+  document.querySelectorAll("[data-services]").forEach((a) => {
+    const u = new URL(a.getAttribute("href"), location.origin);
+    u.searchParams.set("lead", id);
+    a.setAttribute("href", u.pathname + u.search);
+  });
+  show("stResult");
+  $("studio").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+for (const n of [1, 2]) {
+  websiteForm({ form: $(`f${n}`), input: $(`u${n}`), consent: $(`c${n}`), error: $(`er${n}`) }, generate);
+}
+$("stRetry").addEventListener("click", () => { $("studio").hidden = true; $("u1").scrollIntoView({ behavior: "smooth", block: "center" }); $("u1").focus({ preventScroll: true }); });
+document.querySelectorAll("[data-go=top]").forEach((b) => b.addEventListener("click", () => {
+  $("f1").scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => $("u1").focus({ preventScroll: true }), 400);
+}));
+
+/* ---------- email gate ---------- */
+
+$("fe").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const email = $("em").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $("erE").textContent = "Please enter a valid email address."; $("em").focus(); return; }
+  $("erE").textContent = "";
+  $("stSend").disabled = true;
+  try {
+    const res = await api("/api/lead", { id: current.id, email });
+    const format = (current.magnet.formatLabel || "lead magnet").toLowerCase();
+    $("stDoneTitle").textContent = `Your ${format} is being written`;
+    $("stDoneMsg").textContent = res.emailDelivery
+      ? `We're sending the link to ${email}. It takes a few minutes to write; you can also open it here.`
+      : "It takes a minute or two to write. Open it here and it will appear as soon as it's ready.";
+    $("stOpen").href = res.link;
+    $("stNext").href = `/services/?lead=${encodeURIComponent(current.id)}`;
+    $("stGate").hidden = true;
+    $("stDone").hidden = false;
+  } catch (err) {
+    $("erE").textContent = err.message;
+  } finally {
+    $("stSend").disabled = false;
+  }
+});
+
+/* ---------- leak calculator ---------- */
+
+const fmt = (n) => n.toLocaleString("en-US");
+function leak() {
+  const v = Math.max(0, Math.round(+$("cv").value || 0));
+  const q = Math.min(v, Math.max(0, Math.round(+$("ci").value || 0)));
+  const r = +$("cr").value, gone = v - q, add = Math.round((gone * r) / 100);
+  $("crv").textContent = r + "%";
+  $("cLeave").textContent = fmt(gone);
+  $("cAdd").textContent = fmt(add);
+  $("cYear").textContent = `That’s about ${fmt(add * 12)} people a year you could keep in touch with, instead of losing them.`;
+}
+["cv", "ci", "cr"].forEach((id) => $(id).addEventListener("input", leak));
+leak();
