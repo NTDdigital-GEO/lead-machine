@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lead-machine",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Web pages are served from ./public; anything that is not a file (the /api/* routes) reaches the Worker.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+
+  // Leads, generated lead magnets, orders and applications.
+  // Create it once with `npx wrangler d1 create lead-machine`, then paste the id below.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "lead-machine", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+  ],
+
+  "vars": {
+    // Free stage uses the fast model; paid deliverables use the most capable one.
+    "CLAUDE_MODEL_FREE": "claude-haiku-5-5",
+    "CLAUDE_MODEL_PAID": "claude-opus-5-5",
+    // Abuse and budget guards for the free generator.
+    "MAX_PER_IP_PER_DAY": "5",
+    "MAX_PER_DAY": "300",
+    "CACHE_DAYS": "30",
+    // Public values (safe to commit). Leave empty until the service is set up.
+    "TURNSTILE_SITE_KEY": "",
+    "BOOKING_URL": "",
+    "BREVO_LIST_ID": "",
+    "BREVO_SENDER_EMAIL": "",
+    "BREVO_SENDER_NAME": "NTD Digital"
+  }
+
+  // Secrets (set with `npx wrangler secret put NAME`, never commit):
+  //   ANTHROPIC_API_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+  //   BREVO_API_KEY, TURNSTILE_SECRET, IP_SALT
+}
