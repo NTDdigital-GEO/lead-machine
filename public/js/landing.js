@@ -1,6 +1,6 @@
 // Landing page: enter a website, watch it being read, see the lead magnet cover, leave an email.
 
-import { $, esc, money, api, loadConfig, renderCover, websiteForm } from "/js/shared.js";
+import { $, esc, money, api, loadConfig, renderCover, websiteForm, ROOT } from "./shared.js";
 
 const SAMPLE = {
   brand: { name: "Summit Ridge Roofing", domain: "summitridgeroofing.com", color: "#1b4f9c", accent: "#ffb020", logo: "" },
@@ -95,7 +95,7 @@ async function generate(url) {
   }
 }
 
-function drawResult({ id, brand, magnet }) {
+function drawResult({ id, brand, magnet, mode }) {
   const format = (magnet.formatLabel || "lead magnet").toLowerCase();
   renderCover($("stCover"), brand, magnet);
   $("stTag").textContent = `Free ${format} for ${brand.name}`;
@@ -110,12 +110,14 @@ function drawResult({ id, brand, magnet }) {
   $("stPages").innerHTML = magnet.chapters.slice(0, 3).map((c) => `<div class="pg"><b>${esc(c.title)}</b>${"<i></i>".repeat(9)}</div>`).join("");
   $("stGateTitle").textContent = `Get the full ${format}`;
   $("stSend").textContent = /^[\w' ]{3,28}$/.test(magnet.cta || "") ? magnet.cta : `Send me the full ${format}`;
-  $("stSource").textContent = `Generated from the public content of ${brand.domain}. Review it before you publish.`;
+  $("stSource").textContent = mode === "static"
+    ? `Sample result: this preview did not read ${brand.domain}. The live version builds it from your website.`
+    : `Generated from the public content of ${brand.domain}. Review it before you publish.`;
   $("stGate").hidden = false;
   $("stDone").hidden = true;
   $("erE").textContent = "";
   document.querySelectorAll("[data-services]").forEach((a) => {
-    const u = new URL(a.getAttribute("href"), location.origin);
+    const u = new URL(a.getAttribute("href"), location.href);
     u.searchParams.set("lead", id);
     a.setAttribute("href", u.pathname + u.search);
   });
@@ -148,7 +150,7 @@ $("fe").addEventListener("submit", async (ev) => {
       ? `We're sending the link to ${email}. It takes a few minutes to write; you can also open it here.`
       : "It takes a minute or two to write. Open it here and it will appear as soon as it's ready.";
     $("stOpen").href = res.link;
-    $("stNext").href = `/services/?lead=${encodeURIComponent(current.id)}`;
+    $("stNext").href = `${ROOT}services/?lead=${encodeURIComponent(current.id)}`;
     $("stGate").hidden = true;
     $("stDone").hidden = false;
   } catch (err) {

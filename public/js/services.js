@@ -2,7 +2,7 @@
 // Opened from an email as /services/?lead=<code>&add=B1 the page knows whose lead magnet it is,
 // what they already bought, and pre-selects the recommended piece.
 
-import { $, esc, money, api, loadConfig, renderCover } from "/js/shared.js";
+import { $, esc, money, api, loadConfig, renderCover, ROOT } from "./shared.js";
 
 const q = new URLSearchParams(location.search);
 const leadId = q.get("lead") || "";
@@ -117,7 +117,7 @@ function draw() {
         <a class="btn compact ghost" href="tel:+18888923456">Call to add: (888) 892-3456</a></div>
       <div class="svc"><h3>Lead Machine Ads</h3><p>Hand the ads to our team: weekly optimization, call and conversion tracking, and a monthly review of which leads became customers.</p>
         <div class="meta"><span class="when">Quoted by proposal</span></div>
-        <a class="btn compact ghost" href="/apply/${leadId ? `?lead=${encodeURIComponent(leadId)}` : ""}">Apply for managed ads</a></div>`;
+        <a class="btn compact ghost" href="${ROOT}apply/${leadId ? `?lead=${encodeURIComponent(leadId)}` : ""}">Apply for managed ads</a></div>`;
   }
 
   // Order summary
@@ -175,7 +175,7 @@ $("pay").addEventListener("click", async () => {
     $("forName").textContent = `For ${lead.brand.name}`;
     $("forTitle").textContent = `Your lead magnet: ${lead.magnet.title}`;
     $("forBox").hidden = false;
-    document.querySelectorAll("[data-apply]").forEach((a) => { a.href = `/apply/?lead=${encodeURIComponent(leadId)}`; });
+    document.querySelectorAll("[data-apply]").forEach((a) => { a.href = `${ROOT}apply/?lead=${encodeURIComponent(leadId)}`; });
   }
   $("paid").hidden = !q.get("paid");
   // Pre-select what the email or the landing page recommended.

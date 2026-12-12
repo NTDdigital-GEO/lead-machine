@@ -1,10 +1,10 @@
 // Managed-ads application: send the answers, then show the next step for this applicant.
 
-import { $, esc, api } from "/js/shared.js";
+import { $, esc, api, ROOT } from "./shared.js";
 
 const form = $("af");
 const leadId = new URLSearchParams(location.search).get("lead") || "";
-const servicesUrl = `/services/${leadId ? `?lead=${encodeURIComponent(leadId)}` : ""}`;
+const servicesUrl = `${ROOT}services/${leadId ? `?lead=${encodeURIComponent(leadId)}` : ""}`;
 
 const OUTCOMES = {
   qualified: (r) => ({
@@ -45,9 +45,16 @@ form.addEventListener("submit", async (ev) => {
   try {
     const res = await api("/api/apply", { ...data, lead: leadId || undefined });
     const out = (OUTCOMES[res.result] || OUTCOMES.review)(res);
-    $("aOutTitle").textContent = out.title;
-    $("aOutMsg").textContent = out.msg;
-    $("aOutCta").innerHTML = out.cta;
+    if (res.demo) {
+      // Static preview: there is no server, so be clear that nothing was submitted.
+      $("aOutTitle").textContent = "Preview only: nothing was sent";
+      $("aOutMsg").textContent = `This page is a design preview, so your application did not go anywhere. With these answers, the live version would show: “${out.title}” To apply now, call (888) 892-3456.`;
+      $("aOutCta").innerHTML = `<a class="btn ghost" href="${servicesUrl}">See services and pricing</a>`;
+    } else {
+      $("aOutTitle").textContent = out.title;
+      $("aOutMsg").textContent = out.msg;
+      $("aOutCta").innerHTML = out.cta;
+    }
     form.hidden = true;
     $("aOut").hidden = false;
     $("aOut").focus();

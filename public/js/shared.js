@@ -7,8 +7,16 @@ export const esc = (s) =>
 
 export const money = (cents) => "$" + (cents / 100).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
+/** Folder the site is served from: "/" normally, "/lead-machine/" for the static demo on GitHub Pages. */
+export const ROOT = new URL("../", import.meta.url).pathname;
+
+// The static demo has no Worker behind it. static-demo/build.mjs sets this to true and adds
+// js/demo/api.js, which answers the same calls in the browser with sample results.
+const STATIC_DEMO = false;
+
 /** Call the Worker. Resolves with the JSON body; rejects with an Error carrying .code and .status. */
 export async function api(path, body) {
+  if (STATIC_DEMO) return (await import("./demo/api.js")).handle(path, body);
   let res;
   try {
     res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
