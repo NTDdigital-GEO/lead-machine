@@ -35,7 +35,7 @@ button,input{font:inherit}
 .logo{display:inline-flex;align-items:center;line-height:0}
 .logo img{display:block;height:30px;width:auto}
 .top span{font-size:14px;color:var(--mut)}
-.top a{color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.top a{display:inline-block;padding:10px 0;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
 
 /* ---------- hero ---------- */
 .band.first{padding-top:8px}
@@ -62,7 +62,8 @@ button,input{font:inherit}
 .rh small{opacity:.8;font-size:13px}
 .rh div{font:800 22px/1.2 Manrope,sans-serif;margin-top:2px}
 .rt{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut);overflow:hidden;white-space:nowrap}
-.rt span{padding:10px 8px}
+.rt span{flex:none;padding:10px 8px}
+@media(max-width:440px){.rt{gap:0;padding:0 8px;font-size:12px}.rt span{padding:10px 5px}.rt span:last-child{display:none}}
 .rt span:first-child{color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
 .rb{padding:18px 20px;display:grid;gap:14px}
 .rb .lbl{font-size:13px;color:var(--mut)}
