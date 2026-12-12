@@ -1,6 +1,6 @@
 // Online version of a generated lead magnet: /m/?id=<code>
 
-import { $, esc, api, renderCover, ROOT } from "./shared.js";
+import { $, esc, api, renderCover, readLead, ROOT } from "./shared.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
 const show = (name) => ["mWait", "mGate", "mDoc"].forEach((k) => { $(k).hidden = k !== name; });
@@ -49,11 +49,11 @@ async function open() {
 
 $("mForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const email = $("mEmail").value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $("mErr").textContent = "Please enter a valid email address."; return; }
+  const who = readLead({ name: $("mName"), company: $("mCompany"), email: $("mEmail"), error: $("mErr") });
+  if (!who) return;
   $("mSend").disabled = true;
   try {
-    await api("/api/lead", { id, email });
+    await api("/api/lead", { id, ...who });
     await open();
   } catch (err) {
     $("mErr").textContent = err.message;

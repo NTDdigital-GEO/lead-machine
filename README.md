@@ -43,7 +43,7 @@ npm test
    | `ANTHROPIC_API_KEY` | AI generation (otherwise demo mode) |
    | `IP_SALT` | Any random string; used to hash visitor IPs for rate limits |
    | `TURNSTILE_SECRET` + `TURNSTILE_SITE_KEY` (var) | Bot check on the website form |
-   | `BREVO_API_KEY` + `BREVO_SENDER_EMAIL`, `BREVO_LIST_ID` (vars) | Contact sync and the delivery email |
+   | `BREVO_API_KEY` + `BREVO_SENDER_EMAIL`, `BREVO_LIST_ID` (vars) | Contact sync and the delivery email. Create the contact attributes `COMPANY`, `LM_ID`, `LM_TITLE`, `LM_DOMAIN`, `LM_STAGE`, `LM_OFFERS` and `LM_APPLICATION` in Brevo first; if any is missing, contacts are saved with the name and email only |
    | `STRIPE_SECRET_KEY` | Checkout on the services page |
    | `STRIPE_WEBHOOK_SECRET` | Marking orders paid; point a Stripe webhook for `checkout.session.completed` at `/api/stripe/webhook` |
 

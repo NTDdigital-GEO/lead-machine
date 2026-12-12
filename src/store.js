@@ -6,7 +6,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS magnets (
      id TEXT PRIMARY KEY, domain TEXT NOT NULL, url TEXT NOT NULL,
      brand TEXT NOT NULL, magnet TEXT NOT NULL, full TEXT,
-     mode TEXT NOT NULL, email TEXT, ip_hash TEXT,
+     mode TEXT NOT NULL, email TEXT, name TEXT, company TEXT, ip_hash TEXT,
      created_at INTEGER NOT NULL, email_at INTEGER, sent_at INTEGER, delivered_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS magnets_domain ON magnets (domain, created_at)`,
   `CREATE INDEX IF NOT EXISTS magnets_ip ON magnets (ip_hash, created_at)`,
@@ -20,6 +20,10 @@ const SCHEMA = [
      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, magnet_id TEXT, data TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS events_name ON events (name, created_at)`,
 ];
+
+// Columns added after the first version. A database created earlier gets them here; on a new
+// one the statement fails with "duplicate column", which is expected and ignored.
+const ADDED_COLUMNS = [`ALTER TABLE magnets ADD COLUMN name TEXT`, `ALTER TABLE magnets ADD COLUMN company TEXT`];
 
 const mem = { magnets: new Map(), orders: new Map(), applications: new Map(), events: [] };
 let ready;
@@ -37,7 +41,11 @@ export function store(env) {
   const db = env.DB;
   if (!db) return memoryStore();
 
-  const init = () => (ready ||= db.batch(SCHEMA.map((q) => db.prepare(q))).catch((e) => { ready = null; throw e; }));
+  const init = () =>
+    (ready ||= (async () => {
+      await db.batch(SCHEMA.map((q) => db.prepare(q)));
+      for (const q of ADDED_COLUMNS) await db.prepare(q).run().catch(() => {});
+    })().catch((e) => { ready = null; throw e; }));
   const run = async (sql, ...args) => { await init(); return db.prepare(sql).bind(...args).run(); };
   const first = async (sql, ...args) => { await init(); return db.prepare(sql).bind(...args).first(); };
   const all = async (sql, ...args) => { await init(); return (await db.prepare(sql).bind(...args).all()).results; };
@@ -57,7 +65,8 @@ export function store(env) {
       (ipHash
         ? await first(`SELECT COUNT(*) AS n FROM magnets WHERE created_at > ? AND ip_hash = ?`, since, ipHash)
         : await first(`SELECT COUNT(*) AS n FROM magnets WHERE created_at > ?`, since)).n,
-    setEmail: (id, email, at) => run(`UPDATE magnets SET email = ?, email_at = ? WHERE id = ?`, email, at, id),
+    setLead: (id, { email, name, company }, at) =>
+      run(`UPDATE magnets SET email = ?, name = ?, company = ?, email_at = ? WHERE id = ?`, email, name, company, at, id),
     setFull: (id, full) => run(`UPDATE magnets SET full = ? WHERE id = ?`, JSON.stringify(full), id),
     setSent: (id, at) => run(`UPDATE magnets SET sent_at = ? WHERE id = ?`, at, id),
     saveOrder: (o) =>
@@ -90,7 +99,7 @@ function memoryStore() {
     async countSince(since, ipHash) {
       return [...mem.magnets.values()].filter((m) => m.created_at > since && (!ipHash || m.ip_hash === ipHash)).length;
     },
-    async setEmail(id, email, at) { const m = mem.magnets.get(id); if (m) Object.assign(m, { email, email_at: at }); },
+    async setLead(id, { email, name, company }, at) { const m = mem.magnets.get(id); if (m) Object.assign(m, { email, name, company, email_at: at }); },
     async setFull(id, full) { const m = mem.magnets.get(id); if (m) m.full = full; },
     async setSent(id, at) { const m = mem.magnets.get(id); if (m) m.sent_at = at; },
     async saveOrder(o) { mem.orders.set(o.id, { ...o }); },

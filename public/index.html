@@ -38,11 +38,13 @@
   <div class="wrap hero">
     <div>
       <h1>See a lead magnet built for your business in 60 seconds</h1>
-      <p class="lede mut">Enter your website. We read it, learn your brand and design a free lead magnet your visitors will trade their email for. No questions to answer.</p>
-      <form class="cap" id="f1" novalidate>
+      <p class="lede mut">Enter your name and website. We read your site, learn your brand and design a free lead magnet your visitors will trade their email for. No questions to answer.</p>
+      <form class="cap lead" id="f1" novalidate>
+        <label class="sr-only" for="n1">Your name</label>
+        <input id="n1" type="text" placeholder="Your name" autocomplete="name" maxlength="100" aria-describedby="er1">
         <label class="sr-only" for="u1">Your website</label>
         <input id="u1" type="text" inputmode="url" placeholder="yourbusiness.com" autocomplete="url" autocapitalize="off" spellcheck="false" aria-describedby="er1">
-        <button class="btn" type="submit">Build My Free Lead Magnet</button>
+        <button class="btn full" type="submit">Build My Free Lead Magnet</button>
       </form>
       <label class="check" for="c1"><input id="c1" type="checkbox"> <span>I own or represent this website</span></label>
       <div id="tsBox"></div>
@@ -98,10 +100,12 @@
 
         <div class="gate" id="stGate">
           <h3 id="stGateTitle">Get the full version</h3>
-          <form class="cap" id="fe" novalidate>
+          <form class="cap lead" id="fe" novalidate>
+            <label class="sr-only" for="co">Company name</label>
+            <input class="full" id="co" type="text" placeholder="Company name" autocomplete="organization" maxlength="120" aria-describedby="erE">
             <label class="sr-only" for="em">Your email</label>
-            <input id="em" type="email" placeholder="you@yourbusiness.com" autocomplete="email" aria-describedby="erE">
-            <button class="btn" type="submit" id="stSend">Send me the full version</button>
+            <input class="full" id="em" type="email" placeholder="you@yourbusiness.com" autocomplete="email" aria-describedby="erE">
+            <button class="btn full" type="submit" id="stSend">Send me the full version</button>
           </form>
           <p class="err" id="erE" role="alert"></p>
           <p class="mut small">Free. We'll email it to you along with a few tips on putting it to work. Unsubscribe anytime.</p>
@@ -262,10 +266,12 @@
   <div class="wrap">
     <h2>Your lead magnet is 60 seconds away</h2>
     <p class="lede">See what to offer your visitors, designed from your own website. Free, and yours to keep.</p>
-    <form class="cap" id="f2" novalidate>
+    <form class="cap lead" id="f2" novalidate>
+      <label class="sr-only" for="n2">Your name</label>
+      <input id="n2" type="text" placeholder="Your name" autocomplete="name" maxlength="100" aria-describedby="er2">
       <label class="sr-only" for="u2">Your website</label>
       <input id="u2" type="text" inputmode="url" placeholder="yourbusiness.com" autocomplete="url" autocapitalize="off" spellcheck="false" aria-describedby="er2">
-      <button class="btn" type="submit">Get Your Lead Machine Preview</button>
+      <button class="btn full" type="submit">Get Your Lead Machine Preview</button>
     </form>
     <label class="check" for="c2"><input id="c2" type="checkbox"> <span>I own or represent this website</span></label>
     <p class="err" id="er2" role="alert"></p>

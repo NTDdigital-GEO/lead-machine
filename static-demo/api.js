@@ -51,9 +51,10 @@ async function generate(body) {
 
 function lead(body) {
   const row = load(String(body?.id || ""));
+  if (!String(body?.name || "").trim() || !String(body?.company || "").trim()) fail(400, "incomplete", "Please enter your name and company name.");
   if (!EMAIL.test(String(body?.email || "").trim())) fail(400, "bad_email", "Please enter a valid email address.");
   if (!row) fail(404, "not_found", "We couldn't find that preview. Please generate it again.");
-  save({ ...row, unlocked: true }); // the address itself is not kept
+  save({ ...row, unlocked: true }); // the name, company and address are not kept
   return { ok: true, link: `${ROOT}m/?id=${row.id}`, emailDelivery: false };
 }
 
