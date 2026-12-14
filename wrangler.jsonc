@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lead-machine",
+  // Cloudflare account "NTD Digital GEO". Set here because the login can see more than one account.
+  "account_id": "e08cf34791c345d67965ebb715a9b078",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -10,9 +12,9 @@
   "assets": { "directory": "./public", "binding": "ASSETS" },
 
   // Leads, generated lead magnets, orders and applications.
-  // Create it once with `npx wrangler d1 create lead-machine`, then paste the id below.
+  // Lives in the "NTD Digital GEO" Cloudflare account.
   "d1_databases": [
-    { "binding": "DB", "database_name": "lead-machine", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+    { "binding": "DB", "database_name": "lead-machine", "database_id": "bd9e8879-824c-4b01-800c-c05c38edb79a" }
   ],
 
   "vars": {

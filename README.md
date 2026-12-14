@@ -33,9 +33,12 @@ npm test
 
 ## Deploy
 
+Live at https://lead-machine.ntd-digital-geo.workers.dev (Cloudflare account "NTD Digital GEO";
+the account and the `lead-machine` D1 database are already set in `wrangler.jsonc`).
+
 1. `npx wrangler login`
-2. `npx wrangler d1 create lead-machine`, then paste the `database_id` into `wrangler.jsonc`.
-   Tables are created automatically on first use.
+2. Tables are created automatically on first use. For a fresh copy in another account, create a
+   database with `npx wrangler d1 create lead-machine` and put its id and the account id in `wrangler.jsonc`.
 3. Set the secrets you have (each is optional; the feature stays off without it):
 
    | Secret | Turns on |
