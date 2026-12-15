@@ -221,7 +221,10 @@ async function checkout(request, env) {
   if (!body) return fail(400, "bad_request", "Something went wrong. Please try again.");
   const db = store(env);
   const row = body.lead ? await db.getMagnet(String(body.lead)) : null;
-  const order = buildOrder(body.items, { delivered: Boolean(row?.delivered_at) });
+  const order = buildOrder(body.items, {
+    delivered: Boolean(row?.delivered_at),
+    purchased: row ? await db.paidItems(row.id) : [],
+  });
   if (!order.lines.length) return fail(400, "empty", "Please choose at least one service.");
   if (!env.STRIPE_SECRET_KEY)
     return fail(503, "checkout_unavailable", "Online checkout isn't open yet. Call (888) 892-3456 and we'll get you started.");
