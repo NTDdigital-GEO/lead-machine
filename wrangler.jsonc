@@ -17,6 +17,13 @@
     { "binding": "DB", "database_name": "lead-machine", "database_id": "bd9e8879-824c-4b01-800c-c05c38edb79a" }
   ],
 
+  // Writes the full lead magnets after a visitor leaves an email, one message per lead magnet.
+  // A try that fails or is cut off runs again after retry_delay seconds, up to max_retries times.
+  "queues": {
+    "producers": [{ "binding": "WRITE_QUEUE", "queue": "lead-machine-write" }],
+    "consumers": [{ "queue": "lead-machine-write", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 5, "retry_delay": 60 }]
+  },
+
   "vars": {
     // Free stage uses the fast model; paid deliverables use the most capable one.
     "CLAUDE_MODEL_FREE": "claude-haiku-5-5",

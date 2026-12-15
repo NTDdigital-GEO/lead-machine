@@ -3,6 +3,8 @@
 import { $, esc, api, renderCover, readLead, ROOT } from "./shared.js";
 
 const id = new URLSearchParams(location.search).get("id") || "";
+const ASK_AGAIN = 4000; // while someone else is writing it: how often to ask, and when to stop
+const STOP_AFTER = 5 * 60_000;
 const show = (name) => ["mWait", "mGate", "mDoc"].forEach((k) => { $(k).hidden = k !== name; });
 
 function draw({ brand, magnet, full, mode }) {
@@ -39,8 +41,16 @@ async function open() {
   $("mWaitTitle").textContent = `Writing “${data.magnet.title}”…`;
   $("mWaitMsg").textContent = "The full version takes a minute or two the first time. Keep this page open.";
   try {
-    // Asking for the full version also starts the writing if it has not finished yet.
-    draw(await api(`/api/magnet?id=${encodeURIComponent(id)}&full=1`));
+    // Asking for the full version also starts the writing if nobody has started it yet.
+    const ask = () => api(`/api/magnet?id=${encodeURIComponent(id)}&full=1`);
+    const started = Date.now();
+    data = await ask();
+    while (!data.full) {
+      if (Date.now() - started > STOP_AFTER) throw new Error("This is taking longer than usual.");
+      await new Promise((r) => setTimeout(r, ASK_AGAIN));
+      data = await ask();
+    }
+    draw(data);
   } catch (err) {
     $("mWaitTitle").textContent = "Still working on it";
     $("mWaitMsg").innerHTML = `${esc(err.message)} <a href="">Reload this page</a> in a minute.`;

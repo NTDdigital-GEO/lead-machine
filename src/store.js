@@ -7,7 +7,7 @@ const SCHEMA = [
      id TEXT PRIMARY KEY, domain TEXT NOT NULL, url TEXT NOT NULL,
      brand TEXT NOT NULL, magnet TEXT NOT NULL, full TEXT,
      mode TEXT NOT NULL, email TEXT, name TEXT, company TEXT, ip_hash TEXT,
-     created_at INTEGER NOT NULL, email_at INTEGER, sent_at INTEGER, delivered_at INTEGER)`,
+     created_at INTEGER NOT NULL, email_at INTEGER, sent_at INTEGER, delivered_at INTEGER, writing_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS magnets_domain ON magnets (domain, created_at)`,
   `CREATE INDEX IF NOT EXISTS magnets_ip ON magnets (ip_hash, created_at)`,
   `CREATE TABLE IF NOT EXISTS orders (
@@ -23,7 +23,11 @@ const SCHEMA = [
 
 // Columns added after the first version. A database created earlier gets them here; on a new
 // one the statement fails with "duplicate column", which is expected and ignored.
-const ADDED_COLUMNS = [`ALTER TABLE magnets ADD COLUMN name TEXT`, `ALTER TABLE magnets ADD COLUMN company TEXT`];
+const ADDED_COLUMNS = [
+  `ALTER TABLE magnets ADD COLUMN name TEXT`,
+  `ALTER TABLE magnets ADD COLUMN company TEXT`,
+  `ALTER TABLE magnets ADD COLUMN writing_at INTEGER`,
+];
 
 const mem = { magnets: new Map(), orders: new Map(), applications: new Map(), events: [] };
 let ready;
@@ -67,6 +71,10 @@ export function store(env) {
         : await first(`SELECT COUNT(*) AS n FROM magnets WHERE created_at > ?`, since)).n,
     setLead: (id, { email, name, company }, at) =>
       run(`UPDATE magnets SET email = ?, name = ?, company = ?, email_at = ? WHERE id = ?`, email, name, company, at, id),
+    // True for one caller at a time: the row is only taken if nobody holds it, or their claim is from before `stale`.
+    claimWriting: async (id, at, stale) =>
+      (await run(`UPDATE magnets SET writing_at = ? WHERE id = ? AND full IS NULL AND (writing_at IS NULL OR writing_at < ?)`, at, id, stale)).meta.changes === 1,
+    releaseWriting: (id) => run(`UPDATE magnets SET writing_at = NULL WHERE id = ?`, id),
     setFull: (id, full) => run(`UPDATE magnets SET full = ? WHERE id = ?`, JSON.stringify(full), id),
     setSent: (id, at) => run(`UPDATE magnets SET sent_at = ? WHERE id = ?`, at, id),
     saveOrder: (o) =>
@@ -100,6 +108,13 @@ function memoryStore() {
       return [...mem.magnets.values()].filter((m) => m.created_at > since && (!ipHash || m.ip_hash === ipHash)).length;
     },
     async setLead(id, { email, name, company }, at) { const m = mem.magnets.get(id); if (m) Object.assign(m, { email, name, company, email_at: at }); },
+    async claimWriting(id, at, stale) {
+      const m = mem.magnets.get(id);
+      if (!m || m.full || (m.writing_at && m.writing_at >= stale)) return false;
+      m.writing_at = at;
+      return true;
+    },
+    async releaseWriting(id) { const m = mem.magnets.get(id); if (m) m.writing_at = null; },
     async setFull(id, full) { const m = mem.magnets.get(id); if (m) m.full = full; },
     async setSent(id, at) { const m = mem.magnets.get(id); if (m) m.sent_at = at; },
     async saveOrder(o) { mem.orders.set(o.id, { ...o }); },

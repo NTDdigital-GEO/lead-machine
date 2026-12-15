@@ -1,8 +1,8 @@
 // Lead Machine Worker. Static pages are served from ./public by Workers Static Assets;
-// this file handles everything under /api/.
+// this file handles everything under /api/, and the queue that writes the full lead magnets.
 //
 //   POST /api/generate         read a website and design its lead magnet (the free 60-second preview)
-//   POST /api/lead             save the visitor's email and start writing the full version
+//   POST /api/lead             save the visitor's email and queue the writing of the full version
 //   GET  /api/magnet?id=       a generated lead magnet (full content only after an email was left)
 //   GET  /api/config           public settings and the price list for the pages
 //   POST /api/checkout         create a Stripe Checkout Session for the picked services
@@ -131,43 +131,94 @@ async function generate(request, env) {
 
 /* ---------- full version ---------- */
 
-const writing = new Map(); // id -> promise, so two requests for the same lead magnet share one write
+// Writing can take longer than the 30 seconds Cloudflare allows after a response, so /api/lead hands
+// it to a queue. The queue also runs it again when something fails or a run is cut off.
+// A visitor who opens the page before the queue gets to it starts the writing too. Whoever starts
+// first claims it in the database, so the same lead magnet is not written (and paid for) twice.
 
-function ensureFull(env, id, origin) {
-  if (writing.has(id)) return writing.get(id);
-  const job = (async () => {
-    const db = store(env);
-    const row = await db.getMagnet(id);
-    if (!row || !row.email) return null;
-    let full = row.full;
-    if (!full) {
-      if (aiEnabled(env)) {
-        // The page text was not kept, so read the site again for the writer (best effort).
-        const site = await readSite(new URL(row.url)).catch(() => null);
-        try {
-          full = tidyFull((await writeFull(env, { brand: row.brand, magnet: row.magnet, site })).data);
-        } catch (err) {
-          console.error(`${err.message} (full version, ${row.domain}); using the outline`);
-        }
+// A claim older than this belongs to a run that was cut off. The slowest real run reads the website
+// (15 seconds) and asks Claude twice (50 seconds each).
+const CLAIM_MS = 3 * 60_000;
+// From this delivery on, the queue settles for the outline when Claude fails. It has to stay below
+// the number of deliveries wrangler.jsonc allows (max_retries + 1).
+const LAST_CLAUDE_TRY = 3;
+
+/**
+ * The full version, written now if nobody has. Returns null while another run is writing it.
+ * When Claude fails: with `settle` the outline is saved instead, otherwise this throws.
+ */
+async function ensureFull(env, row, { settle }) {
+  if (row.full) return row.full;
+  const db = store(env);
+  const now = Date.now();
+  if (!(await db.claimWriting(row.id, now, now - CLAIM_MS))) return (await db.getMagnet(row.id)).full;
+  try {
+    let full = null;
+    if (aiEnabled(env)) {
+      // The page text was not kept, so read the site again for the writer (best effort).
+      const site = await readSite(new URL(row.url)).catch(() => null);
+      try {
+        full = tidyFull((await writeFull(env, { brand: row.brand, magnet: row.magnet, site })).data);
+        if (!full.sections.length) throw new Error("claude: no sections");
+      } catch (err) {
+        if (!settle) throw err;
+        console.error(`${err.message} (full version, ${row.domain}); using the outline`);
+        full = null;
       }
-      if (!full || !full.sections.length) full = tidyFull(fullFallback(row.brand, row.magnet));
-      await db.setFull(id, full);
     }
-    if (!row.sent_at) {
-      const sent = await sendDeliveryEmail(env, {
-        email: row.email,
-        name: row.name,
-        title: row.magnet.title,
-        formatLabel: row.magnet.formatLabel || FORMATS[row.magnet.format] || "lead magnet",
-        link: `${origin}/m/?id=${id}`,
-      }).catch((e) => `error ${e.message}`);
-      if (sent === "ok") await db.setSent(id, Date.now());
-      else if (sent !== "not_configured") console.error(`delivery email: ${sent}`);
-    }
+    full ||= tidyFull(fullFallback(row.brand, row.magnet));
+    await db.setFull(row.id, full);
     return full;
-  })().finally(() => writing.delete(id));
-  writing.set(id, job);
-  return job;
+  } catch (err) {
+    await db.releaseWriting(row.id).catch(() => {}); // let the next try start right away
+    throw err;
+  }
+}
+
+/** Writes the full version if needed and emails the link. Returns false if it should run again later. */
+async function writeAndEmail(env, { id, origin }, { settle }) {
+  const db = store(env);
+  const row = await db.getMagnet(id);
+  if (!row?.email) return true;
+  if (!(await ensureFull(env, row, { settle }))) return false;
+  if (row.sent_at) return true;
+  const sent = await sendDeliveryEmail(env, {
+    email: row.email,
+    name: row.name,
+    title: row.magnet.title,
+    formatLabel: row.magnet.formatLabel || FORMATS[row.magnet.format] || "lead magnet",
+    link: `${origin}/m/?id=${id}`,
+  });
+  if (sent === "ok") await db.setSent(id, Date.now());
+  else if (sent !== "not_configured") throw new Error(`delivery email: ${sent}`);
+  return true;
+}
+
+/** Queue consumer. A message that is not finished comes back after the retry_delay in wrangler.jsonc. */
+async function writeFromQueue(batch, env) {
+  for (const message of batch.messages) {
+    try {
+      const done = await writeAndEmail(env, message.body, { settle: message.attempts >= LAST_CLAUDE_TRY });
+      if (done) message.ack();
+      else message.retry();
+    } catch (err) {
+      console.error(`writing ${message.body?.id}, try ${message.attempts}: ${err?.message || err}`);
+      message.retry();
+    }
+  }
+}
+
+/** Queues the writing. If that is not possible, does it in the background as far as time allows. */
+async function startWriting(env, ctx, job) {
+  if (env.WRITE_QUEUE) {
+    try {
+      await env.WRITE_QUEUE.send(job);
+      return;
+    } catch (err) {
+      console.error(`could not queue ${job.id}: ${err?.message || err}`);
+    }
+  }
+  ctx.waitUntil(writeAndEmail(env, job, { settle: true }).catch((err) => console.error(`writing ${job.id}: ${err?.message || err}`)));
 }
 
 /* ---------- /api/lead ---------- */
@@ -185,12 +236,8 @@ async function lead(request, env, ctx) {
   await db.setLead(row.id, { email, name, company }, Date.now());
   await db.logEvent("lead", row.id, { domain: row.domain });
   const origin = new URL(request.url).origin;
-  ctx.waitUntil(
-    Promise.allSettled([
-      brevoUpsert(env, email, { ...nameParts(name), COMPANY: company, LM_ID: row.id, LM_TITLE: row.magnet.title, LM_DOMAIN: row.domain, LM_STAGE: "lead" }),
-      ensureFull(env, row.id, origin),
-    ]),
-  );
+  ctx.waitUntil(brevoUpsert(env, email, { ...nameParts(name), COMPANY: company, LM_ID: row.id, LM_TITLE: row.magnet.title, LM_DOMAIN: row.domain, LM_STAGE: "lead" }));
+  await startWriting(env, ctx, { id: row.id, origin });
   return json({ ok: true, link: `/m/?id=${row.id}`, emailDelivery: Boolean(env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) });
 }
 
@@ -210,7 +257,11 @@ async function magnet(request, env) {
     purchased: await db.paidItems(row.id),
     delivered: Boolean(row.delivered_at),
   };
-  if (q.get("full") === "1" && row.email) out.full = row.full || (await ensureFull(env, row.id, new URL(request.url).origin));
+  if (q.get("full") === "1" && row.email) {
+    const full = await ensureFull(env, row, { settle: true });
+    if (full) out.full = full;
+    else out.writing = true; // someone else is on it: the page asks again in a few seconds
+  }
   return json(out);
 }
 
@@ -340,4 +391,5 @@ export default {
       return fail(500, "server_error", "Something went wrong on our side. Please try again in a moment.");
     }
   },
+  queue: writeFromQueue,
 };

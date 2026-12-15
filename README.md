@@ -37,7 +37,9 @@ Live at https://lead-machine.ntd-digital-geo.workers.dev (Cloudflare account "NT
 the account and the `lead-machine` D1 database are already set in `wrangler.jsonc`).
 
 1. `npx wrangler login`
-2. Tables are created automatically on first use. For a fresh copy in another account, create a
+2. Create the queue that writes the full lead magnets, once per account:
+   `npx wrangler queues create lead-machine-write`. Deploying fails if it does not exist.
+   Tables are created automatically on first use. For a fresh copy in another account, also create a
    database with `npx wrangler d1 create lead-machine` and put its id and the account id in `wrangler.jsonc`.
 3. Set the secrets you have (each is optional; the feature stays off without it):
 
@@ -83,7 +85,7 @@ generated result is.
 
 ## Not built yet
 
-- PDF file of the lead magnet (the online version prints to PDF for now) and background queue
+- PDF file of the lead magnet (the online version prints to PDF for now)
 - The follow-up email sequences in Brevo (only the delivery email is sent from here)
 - Work orders after payment, intake form, and marking a Lead Machine as delivered
 - Booking tool for strategy calls (`BOOKING_URL` is a plain link for now)
