@@ -86,13 +86,19 @@ export function publicCatalog() {
 /**
  * Turn the codes a visitor picked into the order we will charge for.
  * Applies the same rules as the page, so a tampered request cannot skip them.
+ * `purchased` lists the codes this customer already paid for: those pieces and packages are left
+ * out of the order. Add-ons and the ads kit are not checked; the page offers them again too.
  */
-export function buildOrder(codes, { delivered = false } = {}) {
+export function buildOrder(codes, { delivered = false, purchased = [] } = {}) {
   const want = new Set((Array.isArray(codes) ? codes : []).map((c) => String(c).toUpperCase()));
   const lines = [];
   const add = (code, def) => lines.push({ code, name: def.name, amount: def.price });
 
-  const bundle = want.has("PRO") ? "PRO" : want.has("LAUNCH") ? "LAUNCH" : null;
+  // A package covers all of its pieces, and a second package is not sold on top of it.
+  const ownsBundle = purchased.some((c) => BUNDLES[c]);
+  const owned = new Set(purchased.flatMap((c) => [c, ...(BUNDLES[c]?.includes || [])]));
+
+  const bundle = ownsBundle ? null : want.has("PRO") ? "PRO" : want.has("LAUNCH") ? "LAUNCH" : null;
   if (bundle) {
     add(bundle, BUNDLES[bundle]);
   } else {
@@ -101,7 +107,7 @@ export function buildOrder(codes, { delivered = false } = {}) {
       const need = ITEMS[code].requires;
       if (need && !want.has(need)) want.add(need);
     }
-    for (const code of Object.keys(ITEMS)) if (want.has(code)) add(code, ITEMS[code]);
+    for (const code of Object.keys(ITEMS)) if (want.has(code) && !owned.has(code)) add(code, ITEMS[code]);
   }
   for (const code of Object.keys(ADDONS)) if (want.has(code) && lines.length) add(code, ADDONS[code]);
   if (want.has("KIT") && delivered) add("KIT", AFTER.KIT);
